@@ -8,7 +8,7 @@
   const now = new Date()
   let year = $state(now.getFullYear())
   let month = $state(now.getMonth() + 1)
-  let day = $state(null)
+  let day = $state(now.getDate())
   let momento = $state('nenhum')
   let time = $state('')
   let period = $state('')
