@@ -208,6 +208,21 @@ erro na cara do usuário, ao contrário da busca semântica, que degradava em
 silêncio para o léxico. O rótulo "(preview)" no `<select>` é o que converte
 risco oculto em risco informado.
 
+**Revisão 2026-11-22.** A whitelist passou a ser:
+
+| Identificador | Rótulo | Status na API |
+|---|---|---|
+| `models/gemini-3.8-flash` | Gemini 3.8 Flash (padrão) | Stable |
+| `models/gemini-4-hydrogen` | Gemini 4 Hydrogen | sem badge (lançado 12/11/2026) |
+| `models/gemini-4-carbon` | Gemini 4 Carbon | sem badge (lançado 10/11/2026) |
+
+Motivos: `gemini-3.7-flash` saiu do AI Studio (a API redireciona para
+`3.8-flash`); `gemini-3.1-pro` nunca foi um ID válido — só existe
+`gemini-3.1-pro-preview`, de modo que a opção Pro falhava. Hydrogen (rápido) e
+Carbon (raciocínio mais forte) reproduzem a distinção rápido vs forte na nova
+geração. Neon e Argon ficaram de fora para manter o `<select>` curto. Valor
+salvo fora da whitelist cai no default sem reescrever o banco (inalterado).
+
 **Alternativa descartada:** listar `GET /v1beta/models` em tempo real. Traz
 ~40 modelos irrelevantes (embedding, TTS, imagem, previews) e uma chamada de
 rede que pode falhar no carregamento da tela de admin.
@@ -265,5 +280,5 @@ avisa que alterar o default degrada raciocínio, e mandar o default explicitamen
 |---|---|
 | Recuperação grosseira (D2, sem chunking) | Resposta errada porque o documento certo não foi recuperado → `document_chunks` |
 | `chatRelevanceFloor = 0.50` é um chute | Perguntas legítimas recusadas, ou irrelevantes passando → ajustar a constante |
-| `gemini-3.1-pro` é preview (D9) | Erro do modelo na UI → remover a opção numa release |
+| Família Gemini 4 sem badge de estabilidade (D9) | Erro do modelo na UI → remover a opção numa release |
 | Custo por pergunta cresce com o tamanho dos documentos (D2/D3) | Teto de tokens já limita; revisar o teto, não a política |

@@ -28,25 +28,27 @@ func TestSettingsStore_ChatModel(t *testing.T) {
 		t.Errorf("absent key: got %q, want default %q", got, store.DefaultChatModel)
 	}
 
-	if err := settings.SetChatModel(store.ChatModelPro); err != nil {
+	if err := settings.SetChatModel(store.ChatModelCarbon); err != nil {
 		t.Fatalf("SetChatModel: %v", err)
 	}
-	if got, _ := settings.ChatModel(); got != store.ChatModelPro {
-		t.Errorf("round-trip: got %q, want %q", got, store.ChatModelPro)
+	if got, _ := settings.ChatModel(); got != store.ChatModelCarbon {
+		t.Errorf("round-trip: got %q, want %q", got, store.ChatModelCarbon)
 	}
 
-	// A model that left the whitelist, as models/gemini-1.5-flash did.
-	if err := settings.Set("chat.model", "models/gemini-1.5-flash"); err != nil {
+	// A model that left the whitelist, as models/gemini-3.1-pro did in the
+	// 2026-11 revision — a real value older builds may have persisted.
+	const stale = "models/gemini-3.1-pro"
+	if err := settings.Set("chat.model", stale); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
 	if got, _ := settings.ChatModel(); got != store.DefaultChatModel {
 		t.Errorf("stale model: got %q, want default %q", got, store.DefaultChatModel)
 	}
-	if raw, _ := settings.Get("chat.model"); raw != "models/gemini-1.5-flash" {
+	if raw, _ := settings.Get("chat.model"); raw != stale {
 		t.Errorf("fallback must not rewrite the stored value, got %q", raw)
 	}
 
-	if store.IsValidChatModel("models/gemini-1.5-flash") {
+	if store.IsValidChatModel(stale) {
 		t.Error("IsValidChatModel accepted a dead model")
 	}
 }

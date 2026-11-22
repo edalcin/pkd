@@ -57,11 +57,12 @@
   let embedSettings = $state(null)
 
   // Modelo de Chat — espelha a whitelist compilada em internal/store/chat.go.
-  // O preview é rotulado: ADR-006 D9 aceita oferecê-lo porque a falha é
-  // visível no chat, mas o rótulo é o que torna o risco informado.
+  // ADR-006 D9: Flash estável como padrão; a família Gemini 4 é oferecida
+  // porque a falha de modelo é visível no chat.
   const CHAT_MODELS = [
-    { id: 'models/gemini-3.7-flash', label: 'Flash — rápido e barato (padrão)' },
-    { id: 'models/gemini-3.1-pro', label: 'Pro — raciocínio mais forte (preview)' },
+    { id: 'models/gemini-3.8-flash', label: 'Gemini 3.8 Flash — rápido e barato (padrão)' },
+    { id: 'models/gemini-4-hydrogen', label: 'Gemini 4 Hydrogen — rápido, geração nova' },
+    { id: 'models/gemini-4-carbon', label: 'Gemini 4 Carbon — raciocínio mais forte' },
   ]
   let chatModel = $state('')
   let chatModelSaving = $state(false)

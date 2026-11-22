@@ -16,21 +16,27 @@ import (
 // tempo real trouxe ~40 modelos irrelevantes (embedding, TTS, imagem, previews)
 // e uma chamada de rede que pode falhar. Ver ADR-006 D9.
 //
-// Não existe modelo Pro em GA hoje: gemini-3.1-pro é preview, e a família 2.0
-// foi deprecada em 01/06/2026. O preview é oferecido porque um dropdown de uma
-// única opção não é uma escolha, e porque aqui a falha é VISÍVEL (o chat
-// responde com erro) — diferente da busca semântica, que degradava em silêncio
-// e foi o que motivou ADR-004 D7.
+// Revisão 2026-11: gemini-3.7-flash saiu do AI Studio (a API o redireciona
+// para 3.8-flash) e "gemini-3.1-pro" nunca existiu sem o sufixo -preview, por
+// isso ambos saíram. A família 4 não traz badge de estabilidade na página de
+// modelos; é oferecida porque aqui a falha é VISÍVEL (o chat responde com
+// erro) — diferente da busca semântica, que degradava em silêncio e foi o que
+// motivou ADR-004 D7. O default continua sendo o Flash estável.
 const (
-	ChatModelFlash = "models/gemini-3.7-flash"
-	ChatModelPro   = "models/gemini-3.1-pro"
+	ChatModelFlash    = "models/gemini-3.8-flash"
+	ChatModelHydrogen = "models/gemini-4-hydrogen"
+	ChatModelCarbon   = "models/gemini-4-carbon"
 
 	DefaultChatModel = ChatModelFlash
 )
 
 // IsValidChatModel reports whether m is in the compiled whitelist.
 func IsValidChatModel(m string) bool {
-	return m == ChatModelFlash || m == ChatModelPro
+	switch m {
+	case ChatModelFlash, ChatModelHydrogen, ChatModelCarbon:
+		return true
+	}
+	return false
 }
 
 // geminiBaseURL is the single definition of the API root, shared by the
