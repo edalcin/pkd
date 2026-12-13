@@ -129,7 +129,18 @@ conhecidos, nunca inventados (hora ou Período exigem dia). É
 diferente da data de criação, que o sistema registra no momento em que o
 Documento é criado. Exemplo: relato feito em 24/09 sobre "ontem, no almoço"
 → Data da Memória 23/09, hora do almoço; data de criação 24/09.
+Marca o **início** do evento: em uma Memória com **Duração**, a hora ou o
+Período dizem quando ela começou. Sem hora nem Período, a Memória ocupa o dia
+sem momento definido: hora desconhecida ou evento do dia inteiro.
 _Evitar_: data do registro, data associada (para Memórias).
+
+## Duração (Duration)
+
+Quantos dias uma **Memória** abrange, contando o dia de início: uma viagem de
+30/12 a 03/01 tem Duração de 5 dias. Só existe quando a **Data da Memória** tem
+dia. Ausente significa um dia só. Não altera o **ID de Memória**, que projeta
+apenas o início.
+_Evitar_: período (neste sentido), intervalo, dias.
 
 ## Período (Period)
 
