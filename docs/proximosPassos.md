@@ -43,7 +43,26 @@ do serviço**).
   bug do `/healthz`, corrigido na `v1.3.0`).
 - Screenshots, bancos e binários de teste vão somente para
   `C:\Users\EDalcin\Desktop\OMPtemp`.
-- Depois de mudar código, rode `graphify update .`.
+- **graphify (revisado em 2026-12-13, `e06332a`).** Regras de uso na seção
+  `## graphify` do `CLAUDE.md`. Pontos que já causaram problema:
+  - Os hooks do git (`graphify hook install`) atualizam o AST a cada commit,
+    checkout, merge e rebase. Eles ficam em `.git/hooks/`, então cada clone
+    instala os seus. Para mudanças ainda não commitadas, rode
+    `graphify update .`.
+  - Instale com `uv tool install --force "graphifyy[sql,gemini]"`. O
+    `--force` remove os extras que não estiverem na lista: sem `sql`, o
+    `schema.sql` não entra no grafo; sem `gemini`, o `extract` falha.
+  - O passo semântico usa Gemini:
+    `graphify extract . --token-budget 15000`. Não troque de modelo entre
+    execuções: o shrink guard compara com a última gravação e recusa gravar.
+    Use `--allow-partial` só depois de ver quais nós seriam perdidos.
+  - Não rode `graphify claude install`: ele sobrescreve a seção do
+    `CLAUDE.md` e troca o hook leve (`.claude/hooks/graphify-hint.py`, uma dica
+    por sessão) pelos hooks antigos, que disparavam em toda leitura.
+  - Escopo em `.graphifyignore` (exclui `.claude/`, `.specify/`,
+    `.superpowers/` e `.remember/`). Defaults de query em `.graphifyrc`.
+    O `graphify hook install` recria um `.gitattributes` inútil, porque o
+    `graphify-out/` não é versionado: apague o arquivo.
 
 ## Próximos passos
 
