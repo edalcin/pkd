@@ -36,7 +36,8 @@ var memoryPeriods = map[string]memoryPeriod{
 }
 
 // MemoryDate is the Data da Memória. Only Year is required; finer parts are
-// set only when known. Hour/Minute and Period are mutually exclusive.
+// set only when known. Hour/Minute and Period are mutually exclusive and mark
+// the start; Duration (days, start day included) extends the end.
 type MemoryDate struct {
 	Year   int    `json:"year"`
 	Month  *int   `json:"month,omitempty"`
@@ -44,6 +45,21 @@ type MemoryDate struct {
 	Hour   *int   `json:"hour,omitempty"`
 	Minute *int   `json:"minute,omitempty"`
 	Period string `json:"period,omitempty"`
+	// Duration in days, counting the start day. Absent means one day; 1 is
+	// accepted and stored as absent (storedDuration).
+	Duration *int `json:"duration,omitempty"`
+}
+
+// maxMemoryDuration caps Duration at one year (leap year included).
+const maxMemoryDuration = 366
+
+// storedDuration is the column value: nil for an absent or 1-day Duration, so
+// "one day" has a single representation.
+func (d MemoryDate) storedDuration() *int {
+	if d.Duration == nil || *d.Duration == 1 {
+		return nil
+	}
+	return d.Duration
 }
 
 // Validate rejects impossible dates before an ID is emitted (e.g. 31/02).
@@ -83,6 +99,14 @@ func (d MemoryDate) Validate() error {
 	if d.Period != "" {
 		if _, ok := memoryPeriods[d.Period]; !ok {
 			return fmt.Errorf("unknown period %q", d.Period)
+		}
+	}
+	if d.Duration != nil {
+		if d.Day == nil {
+			return errors.New("duration requires day")
+		}
+		if *d.Duration < 1 || *d.Duration > maxMemoryDuration {
+			return fmt.Errorf("duration must be between 1 and %d days", maxMemoryDuration)
 		}
 	}
 	return nil
@@ -181,15 +205,16 @@ func rejectMemoryMove(tx *sql.Tx, id int64, newParentID *int64) error {
 
 func scanMemoryFields(q rowQuerier, id int64, doc *model.Document) error {
 	var mid, period sql.NullString
-	var hour, minute sql.NullInt64
+	var hour, minute, duration sql.NullInt64
 	if err := q.QueryRow(
-		`SELECT memory_id, memory_hour, memory_minute, memory_period FROM documents WHERE id = ?`, id,
-	).Scan(&mid, &hour, &minute, &period); err != nil {
+		`SELECT memory_id, memory_hour, memory_minute, memory_period, memory_duration FROM documents WHERE id = ?`, id,
+	).Scan(&mid, &hour, &minute, &period, &duration); err != nil {
 		return err
 	}
 	doc.MemoryID = mid.String
 	doc.MemoryPeriod = period.String
 	doc.MemoryHour, doc.MemoryMinute = nullIntPtr(hour), nullIntPtr(minute)
+	doc.MemoryDuration = nullIntPtr(duration)
 	return nil
 }
 
@@ -232,9 +257,10 @@ func (s *DocumentStore) CreateMemory(title string, d MemoryDate, key string) (do
 			}
 			res, err := tx.Exec(`
 				INSERT INTO documents (parent_id, title, icon, position, created_at, updated_at,
-				    assoc_year, assoc_month, assoc_day, memory_id, memory_hour, memory_minute, memory_period, memory_key)
-				VALUES (NULL, ?, ?, 0, `+nowISO+`, `+nowISO+`, ?, ?, ?, ?, ?, ?, NULLIF(?, ''), ?)`,
-				title, iconMemory, d.Year, d.Month, d.Day, mid, d.Hour, d.Minute, d.Period, keyArg)
+				    assoc_year, assoc_month, assoc_day, memory_id, memory_hour, memory_minute, memory_period,
+				    memory_duration, memory_key)
+				VALUES (NULL, ?, ?, 0, `+nowISO+`, `+nowISO+`, ?, ?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?)`,
+				title, iconMemory, d.Year, d.Month, d.Day, mid, d.Hour, d.Minute, d.Period, d.storedDuration(), keyArg)
 			if err != nil && strings.Contains(err.Error(), "documents.memory_id") {
 				continue
 			}
@@ -272,9 +298,9 @@ func (s *DocumentStore) GetByMemoryID(memoryID string) (*model.Document, error) 
 func (s *DocumentStore) UpdateMemoryDate(id int64, d MemoryDate) (*model.Document, error) {
 	res, err := s.db.Exec(`
 		UPDATE documents SET assoc_year = ?, assoc_month = ?, assoc_day = ?,
-		    memory_hour = ?, memory_minute = ?, memory_period = NULLIF(?, '')
+		    memory_hour = ?, memory_minute = ?, memory_period = NULLIF(?, ''), memory_duration = ?
 		WHERE id = ? AND memory_id IS NOT NULL AND trashed_at IS NULL`,
-		d.Year, d.Month, d.Day, d.Hour, d.Minute, d.Period, id)
+		d.Year, d.Month, d.Day, d.Hour, d.Minute, d.Period, d.storedDuration(), id)
 	if err != nil {
 		return nil, err
 	}
@@ -296,6 +322,7 @@ type MemoryListItem struct {
 	Hour      *int   `json:"hour"`
 	Minute    *int   `json:"minute"`
 	Period    string `json:"period"`
+	Duration  *int   `json:"duration"`  // days, start day included; null = one day
 	BodyHTML  string `json:"body_html"` // empty when encrypted; lets the Android app cache every Memória
 	CreatedAt string `json:"-"`
 }
@@ -312,7 +339,7 @@ func (s *DocumentStore) ListMemories(view string) ([]MemoryListItem, error) {
 	}
 	rows, err := s.db.Query(`
 		SELECT id, memory_id, title, COALESCE(icon, ''), assoc_year, assoc_month, assoc_day,
-		       memory_hour, memory_minute, COALESCE(memory_period, ''), created_at,
+		       memory_hour, memory_minute, COALESCE(memory_period, ''), memory_duration, created_at,
 		       CASE WHEN encrypted = 1 THEN '' ELSE COALESCE(body_html, '') END
 		FROM documents
 		WHERE memory_id IS NOT NULL AND trashed_at IS NULL` + archived)
@@ -323,12 +350,13 @@ func (s *DocumentStore) ListMemories(view string) ([]MemoryListItem, error) {
 	out := []MemoryListItem{}
 	for rows.Next() {
 		var m MemoryListItem
-		var month, day, hour, minute sql.NullInt64
+		var month, day, hour, minute, duration sql.NullInt64
 		if err := rows.Scan(&m.ID, &m.MemoryID, &m.Title, &m.Icon, &m.Year, &month, &day,
-			&hour, &minute, &m.Period, &m.CreatedAt, &m.BodyHTML); err != nil {
+			&hour, &minute, &m.Period, &duration, &m.CreatedAt, &m.BodyHTML); err != nil {
 			return nil, err
 		}
 		m.Month, m.Day, m.Hour, m.Minute = nullIntPtr(month), nullIntPtr(day), nullIntPtr(hour), nullIntPtr(minute)
+		m.Duration = nullIntPtr(duration)
 		out = append(out, m)
 	}
 	if err := rows.Err(); err != nil {

@@ -12,6 +12,7 @@
   let momento = $state('nenhum')
   let time = $state('')
   let period = $state('')
+  let duration = $state(null)
   let title = $state('')
   let saving = $state(false)
   let error = $state('')
@@ -24,7 +25,7 @@
     saving = true
     error = ''
     try {
-      const date = buildMemoryDate({ year, month, day, momento, time, period })
+      const date = buildMemoryDate({ year, month, day, momento, time, period, duration })
       const doc = await createMemory(trimmed, date)
       onCreated?.(doc)
     } catch (err) {
@@ -47,6 +48,7 @@
         bind:momento
         bind:time
         bind:period
+        bind:duration
         disabled={saving}
         focusDay={true}
       />

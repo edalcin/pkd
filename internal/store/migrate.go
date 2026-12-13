@@ -111,6 +111,8 @@ func Open(dbPath string) (*sql.DB, error) {
 		{`ALTER TABLE documents ADD COLUMN memory_minute INTEGER`, "alter documents memory_minute"},
 		{`ALTER TABLE documents ADD COLUMN memory_period TEXT`, "alter documents memory_period"},
 		{`ALTER TABLE documents ADD COLUMN memory_key    TEXT`, "alter documents memory_key"},
+		// Duração da Memória in days; NULL = one day.
+		{`ALTER TABLE documents ADD COLUMN memory_duration INTEGER`, "alter documents memory_duration"},
 		// Nota: is_note=1 marks a Nota (docs/adr/glossary.md).
 		{`ALTER TABLE documents ADD COLUMN is_note  INTEGER NOT NULL DEFAULT 0`, "alter documents is_note"},
 		{`ALTER TABLE documents ADD COLUMN note_key TEXT`, "alter documents note_key"},

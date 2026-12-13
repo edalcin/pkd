@@ -33,6 +33,8 @@ type Document struct {
 	MemoryHour   *int   `json:"memory_hour,omitempty"`
 	MemoryMinute *int   `json:"memory_minute,omitempty"`
 	MemoryPeriod string `json:"memory_period,omitempty"`
+	// MemoryDuration is the Duração in days (start day included); nil = one day.
+	MemoryDuration *int `json:"memory_duration,omitempty"`
 	// IsNote marks a Nota (empty/false for normal documents and Memórias).
 	IsNote bool `json:"is_note,omitempty"`
 }

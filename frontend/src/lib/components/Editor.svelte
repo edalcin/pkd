@@ -50,6 +50,7 @@
   let memMomento = $state('nenhum')
   let memTime = $state('')
   let memPeriod = $state('')
+  let memDuration = $state(null)
   let memCopied = $state(false)
 
   let urlInput = $state('')
@@ -423,6 +424,7 @@
         memMomento = md.momento
         memTime = md.time
         memPeriod = md.period
+        memDuration = md.duration
       }
       loadTags()
       await loadLinks(targetId)
@@ -846,7 +848,7 @@
   async function saveMemoryDate() {
     if (!doc?.memory_id || !memYear) return
     try {
-      const date = buildMemoryDate({ year: memYear, month: memMonth, day: memDay, momento: memMomento, time: memTime, period: memPeriod })
+      const date = buildMemoryDate({ year: memYear, month: memMonth, day: memDay, momento: memMomento, time: memTime, period: memPeriod, duration: memDuration })
       const updated = await updateMemoryDate(doc.memory_id, date)
       doc = {
         ...doc,
@@ -856,6 +858,7 @@
         memory_hour: updated.memory_hour,
         memory_minute: updated.memory_minute,
         memory_period: updated.memory_period,
+        memory_duration: updated.memory_duration,
       }
     } catch { /* silent — user can retry, mirrors saveAssocDate */ }
   }
@@ -1773,6 +1776,7 @@
               bind:momento={memMomento}
               bind:time={memTime}
               bind:period={memPeriod}
+              bind:duration={memDuration}
               onchange={saveMemoryDate}
             />
 

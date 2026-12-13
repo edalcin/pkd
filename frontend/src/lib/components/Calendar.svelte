@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { apiGet } from '../api.js'
   import { viewMode } from '../stores/documents.js'
-  import { memoryTimeLabel } from '../stores/memories.js'
+  import { memoryTimeLabel, memoryDays, memoryRangeLabel } from '../stores/memories.js'
 
   // memories: Calendário de Memórias — places each Memória on its Data da
   // Memória (not created_at) and honors the sidebar Ativos/Arquivados/Todos.
@@ -35,16 +35,20 @@
     selectedDay = null
     if (memories) {
       if (!allMemories) return
-      // Server order is the MC tree order: chronological inside a day.
-      const inMonth = allMemories.filter(m => m.year === year && m.month === month)
-      undated = inMonth.filter(m => m.day == null).map(toItem)
+      // Server order is the MC tree order: chronological inside a day. A
+      // multi-day Memória marks every day it covers, even ones in a later
+      // month/year; on those days it comes first, as it was already running.
+      undated = allMemories.filter(m => m.year === year && m.month === month && m.day == null).map(toItem)
       const days = new Map()
-      for (const m of inMonth) {
-        if (m.day == null) continue
-        if (!days.has(m.day)) days.set(m.day, { day: m.day, documents: [] })
-        days.get(m.day).documents.push(toItem(m))
+      for (const m of allMemories) {
+        for (const [i, d] of memoryDays(m).entries()) {
+          if (d.year !== year || d.month !== month) continue
+          if (!days.has(d.day)) days.set(d.day, { day: d.day, documents: [], running: [] })
+          const bucket = days.get(d.day)
+          ;(i === 0 ? bucket.documents : bucket.running).push(toItem(m))
+        }
       }
-      calData = [...days.values()]
+      calData = [...days.values()].map(b => ({ day: b.day, documents: [...b.running, ...b.documents] }))
       loading = false
       return
     }
@@ -57,7 +61,8 @@
   }
 
   function toItem(m) {
-    return { id: m.id, title: m.title || 'Sem título', icon: m.icon || 'bx-calendar-event', time: memoryTimeLabel(m) }
+    const time = [memoryTimeLabel(m), memoryRangeLabel(m)].filter(Boolean).join(' · ')
+    return { id: m.id, title: m.title || 'Sem título', icon: m.icon || 'bx-calendar-event', time }
   }
 
   function prevMonth() {

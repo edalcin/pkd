@@ -46,7 +46,7 @@ export async function convertNoteToDocument(id, parentId, beforeId) {
 }
 
 /** Convert a Nota into a Memória (one-way, Q3).
- *  date: {year, month?, day?, hour?, minute?, period?} */
+ *  date: {year, month?, day?, hour?, minute?, period?, duration?} */
 export async function convertNoteToMemory(id, date) {
   const doc = await apiPost(`/api/notes/${id}/convert`, { to: 'memory', date })
   await loadNotes()

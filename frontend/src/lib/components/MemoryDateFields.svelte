@@ -1,5 +1,5 @@
 <script>
-  import { MONTH_NAMES, PERIOD_LABELS } from '../stores/memories.js'
+  import { MONTH_NAMES, PERIOD_LABELS, memoryRangeLabel } from '../stores/memories.js'
 
   let {
     year = $bindable(null),
@@ -8,6 +8,7 @@
     momento = $bindable('nenhum'), // 'nenhum' | 'hora' | 'periodo'
     time = $bindable(''),          // "HH:MM", for the 'hora' radio
     period = $bindable(''),        // period code, for the 'periodo' radio
+    duration = $bindable(null),    // Duração in days; null/1 = one day
     disabled = false,
     focusDay = false,              // autofocus the Dia field once it mounts enabled
     onchange = null,
@@ -23,7 +24,9 @@
 
   // Clearing a coarser field clears everything finer than it.
   $effect(() => { if (!month) day = null })
-  $effect(() => { if (!day) { momento = 'nenhum'; time = ''; period = '' } })
+  $effect(() => { if (!day) { momento = 'nenhum'; time = ''; period = ''; duration = null } })
+
+  const range = $derived(memoryRangeLabel({ year, month, day, duration }))
 
   $effect(() => {
     if (focusDay && dayEl && !disabled && month) setTimeout(() => dayEl?.focus(), 30)
@@ -113,6 +116,23 @@
   </div>
 </div>
 
+<div class="memdate-duration">
+  <label class="memdate-field">
+    <span class="memdate-label">Duração (dias)</span>
+    <input
+      class="memdate-input memdate-days"
+      type="number"
+      min="1" max="366"
+      placeholder="1"
+      bind:value={duration}
+      onblur={fire}
+      disabled={disabled || !day}
+      aria-label="Duração em dias"
+    />
+  </label>
+  {#if range}<span class="memdate-range">{range}</span>{/if}
+</div>
+
 <style>
   .memdate-row {
     display: flex;
@@ -173,4 +193,21 @@
   }
 
   .memdate-time:disabled { opacity: .5; cursor: not-allowed; }
+
+  .memdate-duration {
+    display: flex;
+    align-items: flex-end;
+    gap: .6rem;
+    margin-bottom: .5rem;
+  }
+
+  .memdate-duration .memdate-field { flex: 0 0 auto; }
+  .memdate-days { width: 6rem; }
+
+  .memdate-range {
+    font-size: .8rem;
+    color: var(--text-muted);
+    padding-bottom: .45rem;
+    font-variant-numeric: tabular-nums;
+  }
 </style>

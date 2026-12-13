@@ -13,6 +13,7 @@
   let momento = $state('nenhum')
   let time = $state('')
   let period = $state('')
+  let duration = $state(null)
   let saving = $state(false)
   let error = $state('')
 
@@ -22,7 +23,7 @@
     saving = true
     error = ''
     try {
-      const date = buildMemoryDate({ year, month, day, momento, time, period })
+      const date = buildMemoryDate({ year, month, day, momento, time, period, duration })
       await convertNoteToMemory(noteId, date)
       onConverted?.()
     } catch (err) {
@@ -45,6 +46,7 @@
         bind:momento
         bind:time
         bind:period
+        bind:duration
         disabled={saving}
       />
 

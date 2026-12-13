@@ -12,7 +12,7 @@ export async function loadMemories() {
   memories.set(await apiGet('/api/memories'))
 }
 
-/** Create a new Memória. date: {year, month?, day?, hour?, minute?, period?} */
+/** Create a new Memória. date: {year, month?, day?, hour?, minute?, period?, duration?} */
 export async function createMemory(title, date, { content, tags } = {}) {
   const doc = await apiPost('/api/memories', { title, content, tags, date })
   await loadMemories()
@@ -54,6 +54,42 @@ export function memoryTimeLabel(m) {
   return ''
 }
 
+const pad2 = n => String(n).padStart(2, '0')
+
+/** Duração in days of a MemoryListItem / Document; 1 when absent. */
+export function memoryDuration(m) {
+  const n = Number(m.duration ?? m.memory_duration)
+  return n >= 2 ? n : 1
+}
+
+/** "5 dias" for a multi-day Memória (MC tree indicator); '' for one day. */
+export function memoryDurationLabel(m) {
+  const n = memoryDuration(m)
+  return n >= 2 ? `${n} dias` : ''
+}
+
+/** Every {year, month, day} a Memória covers, start day first. Only the start
+ *  when there is no day or no Duração. UTC avoids DST shifting the day. */
+export function memoryDays({ year, month, day, duration }) {
+  if (!year || !month || !day) return []
+  const n = Number(duration) >= 2 ? Number(duration) : 1
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(year, month - 1, day + i))
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }
+  })
+}
+
+/** "30/12 – 03/01" (same year) or "30/12/2025 – 03/01/2026" (year changes);
+ *  '' for a one-day Memória. Input: flat {year, month, day, duration}. */
+export function memoryRangeLabel(date) {
+  const days = memoryDays(date)
+  if (days.length < 2) return ''
+  const a = days[0], b = days[days.length - 1]
+  const fmt = (x, withYear) => `${pad2(x.day)}/${pad2(x.month)}${withYear ? `/${x.year}` : ''}`
+  const withYear = a.year !== b.year
+  return `${fmt(a, withYear)} – ${fmt(b, withYear)}`
+}
+
 /** Group the already-sorted flat Memória list into Ano → Mês → Dia, purely
  *  by consecutive runs (the server owns the order). Memórias without month
  *  live in the year's own `items`; without day, in the month's `items`. */
@@ -84,7 +120,7 @@ export function groupMemories(list) {
 }
 
 /** Build the {date} payload for POST/PATCH from MemoryDateFields' flat state. */
-export function buildMemoryDate({ year, month, day, momento, time, period }) {
+export function buildMemoryDate({ year, month, day, momento, time, period, duration }) {
   const date = { year: Number(year) }
   if (month) date.month = Number(month)
   if (month && day) date.day = Number(day)
@@ -95,6 +131,7 @@ export function buildMemoryDate({ year, month, day, momento, time, period }) {
   } else if (month && day && momento === 'periodo' && period) {
     date.period = period
   }
+  if (month && day && Number(duration) >= 2) date.duration = Number(duration)
   return date
 }
 
@@ -111,5 +148,6 @@ export function memoryDateFromDoc(doc) {
     momento,
     time,
     period: doc.memory_period || '',
+    duration: doc.memory_duration ?? null,
   }
 }

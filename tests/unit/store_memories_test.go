@@ -37,6 +37,11 @@ func TestMemoryDate_Validate(t *testing.T) {
 		{"minute without hour", store.MemoryDate{Year: 2026, Month: ip(9), Day: ip(23), Minute: ip(30)}, false},
 		{"hour 24", store.MemoryDate{Year: 2026, Month: ip(9), Day: ip(23), Hour: ip(24)}, false},
 		{"unknown period", store.MemoryDate{Year: 2026, Month: ip(9), Day: ip(23), Period: "brunch"}, false},
+		{"duration without day", store.MemoryDate{Year: 2026, Month: ip(9), Duration: ip(5)}, false},
+		{"duration 0", store.MemoryDate{Year: 2026, Month: ip(9), Day: ip(23), Duration: ip(0)}, false},
+		{"duration 367", store.MemoryDate{Year: 2026, Month: ip(9), Day: ip(23), Duration: ip(367)}, false},
+		{"duration 366", store.MemoryDate{Year: 2026, Month: ip(9), Day: ip(23), Duration: ip(366)}, true},
+		{"duration with start period", store.MemoryDate{Year: 2026, Month: ip(9), Day: ip(23), Period: "manha", Duration: ip(5)}, true},
 	}
 	for _, c := range cases {
 		if err := c.d.Validate(); (err == nil) != c.ok {
@@ -108,6 +113,45 @@ func TestUpdateMemoryDate_KeepsID(t *testing.T) {
 	}
 	if *fixed.AssocDay != 22 || fixed.MemoryPeriod != "" || fixed.MemoryHour == nil || *fixed.MemoryHour != 13 {
 		t.Errorf("date not replaced: day=%v period=%q hour=%v", *fixed.AssocDay, fixed.MemoryPeriod, fixed.MemoryHour)
+	}
+}
+
+// Duração is stored, listed and editable without touching the ID (which
+// projects only the start); 1 day collapses to absent.
+func TestMemoryDuration_StoredWithoutChangingID(t *testing.T) {
+	s := openMemStore(t, "mem_duration")
+	start := store.MemoryDate{Year: 2025, Month: ip(12), Day: ip(30), Period: "manha", Duration: ip(5)}
+	doc, _, err := s.CreateMemory("Viagem", start, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(doc.MemoryID, "MEM-2025-12-30T06-") {
+		t.Errorf("memory_id %q must project only the start", doc.MemoryID)
+	}
+	if doc.MemoryDuration == nil || *doc.MemoryDuration != 5 {
+		t.Fatalf("memory_duration = %v, want 5", doc.MemoryDuration)
+	}
+	list, err := s.ListMemories("")
+	if err != nil || len(list) != 1 || list[0].Duration == nil || *list[0].Duration != 5 {
+		t.Fatalf("ListMemories duration: %+v err=%v", list, err)
+	}
+
+	start.Duration = ip(7)
+	fixed, err := s.UpdateMemoryDate(doc.ID, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fixed.MemoryID != doc.MemoryID || fixed.MemoryDuration == nil || *fixed.MemoryDuration != 7 {
+		t.Errorf("after edit: id %q (was %q), duration %v", fixed.MemoryID, doc.MemoryID, fixed.MemoryDuration)
+	}
+
+	start.Duration = ip(1)
+	oneDay, err := s.UpdateMemoryDate(doc.ID, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if oneDay.MemoryDuration != nil {
+		t.Errorf("duration 1 must be stored as absent, got %v", *oneDay.MemoryDuration)
 	}
 }
 

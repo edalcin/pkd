@@ -3,7 +3,7 @@
   import TreeNode from './TreeNode.svelte'
   import { tree, loadTree, createDoc, sortTree, treeExpansionSignal, tagFilter, favoriteFilter, textFilter, viewMode } from '../stores/documents.js'
   import { tags, loadTags } from '../stores/tags.js'
-  import { memories, loadMemories, groupMemories, memoryTimeLabel } from '../stores/memories.js'
+  import { memories, loadMemories, groupMemories, memoryTimeLabel, memoryDurationLabel } from '../stores/memories.js'
   import { loadNotes } from '../stores/notes.js'
   import NewMemoryDialog from './NewMemoryDialog.svelte'
   import NewNoteDialog from './NewNoteDialog.svelte'
@@ -216,7 +216,7 @@
                 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
                 <div class="mc-node mc-memory {m.id === getActiveId() ? 'active' : ''}" style="padding-left:1.15rem" onclick={() => navigate(m.id)} role="button" tabindex="0" onkeydown={e => e.key === 'Enter' && navigate(m.id)}>
                   <i class="bx {m.icon || 'bx-calendar-event'} icon"></i>
-                  {#if label}<span class="mc-time">{label}</span>{/if}
+                  {#if label}<span class="mc-time">{label}</span>{/if}{#if memoryDurationLabel(m)}<span class="mc-time">{memoryDurationLabel(m)}</span>{/if}
                   <span class="label">{m.title || 'Sem título'}</span>
                 </div>
               {/each}
@@ -234,7 +234,7 @@
                     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
                     <div class="mc-node mc-memory {m.id === getActiveId() ? 'active' : ''}" style="padding-left:1.9rem" onclick={() => navigate(m.id)} role="button" tabindex="0" onkeydown={e => e.key === 'Enter' && navigate(m.id)}>
                       <i class="bx {m.icon || 'bx-calendar-event'} icon"></i>
-                      {#if label}<span class="mc-time">{label}</span>{/if}
+                      {#if label}<span class="mc-time">{label}</span>{/if}{#if memoryDurationLabel(m)}<span class="mc-time">{memoryDurationLabel(m)}</span>{/if}
                       <span class="label">{m.title || 'Sem título'}</span>
                     </div>
                   {/each}
@@ -252,7 +252,7 @@
                         <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
                         <div class="mc-node mc-memory {m.id === getActiveId() ? 'active' : ''}" style="padding-left:2.65rem" onclick={() => navigate(m.id)} role="button" tabindex="0" onkeydown={e => e.key === 'Enter' && navigate(m.id)}>
                           <i class="bx {m.icon || 'bx-calendar-event'} icon"></i>
-                          {#if label}<span class="mc-time">{label}</span>{/if}
+                          {#if label}<span class="mc-time">{label}</span>{/if}{#if memoryDurationLabel(m)}<span class="mc-time">{memoryDurationLabel(m)}</span>{/if}
                           <span class="label">{m.title || 'Sem título'}</span>
                         </div>
                       {/each}

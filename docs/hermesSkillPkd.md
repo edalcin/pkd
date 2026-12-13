@@ -140,11 +140,18 @@ Converta o relato em campos, com a data e a hora **locais do Eduardo**
   | no jantar (18–21h) | `jantar` |
   | à noite (18–24h) | `noite` |
 
-- Hora ou período exigem `day`; `day` exige `month`.
+- Evento de vários dias → `duration`: quantos dias, contando o dia de início
+  (de 30/12 a 03/01 = 5). Só para 2 dias ou mais; um dia só não leva
+  `duration`. `hour` ou `period` marcam o **início** do evento.
+- Hora, período ou duração exigem `day`; `day` exige `month`.
 
 Exemplo — relato em 24/09/2026 às 15h: *"ontem almocei com minhas irmãs,
 Bruna e Claudia, no Rascal do Leblon"* →
 `{"year": 2026, "month": 9, "day": 23, "period": "almoco"}`.
+
+Exemplo com duração — *"saímos de manhã no dia 10 de julho para uma viagem
+de 5 dias a Paris"* →
+`{"year": 2026, "month": 7, "day": 10, "period": "manha", "duration": 5}`.
 
 ### 4.2 Escreva e envie
 

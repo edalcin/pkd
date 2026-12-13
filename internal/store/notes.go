@@ -254,9 +254,9 @@ func (s *DocumentStore) ConvertNoteToMemory(id int64, d MemoryDate) (*model.Docu
 				SET is_note = 0, note_key = NULL, icon = ?,
 				    assoc_year = ?, assoc_month = ?, assoc_day = ?,
 				    memory_id = ?, memory_hour = ?, memory_minute = ?, memory_period = NULLIF(?, ''),
-				    updated_at = `+nowISO+`
+				    memory_duration = ?, updated_at = `+nowISO+`
 				WHERE id = ?`,
-				iconMemory, d.Year, d.Month, d.Day, mid, d.Hour, d.Minute, d.Period, id)
+				iconMemory, d.Year, d.Month, d.Day, mid, d.Hour, d.Minute, d.Period, d.storedDuration(), id)
 			if err != nil && strings.Contains(err.Error(), "documents.memory_id") {
 				continue
 			}

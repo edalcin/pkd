@@ -109,6 +109,14 @@ do serviço**).
 6. Depois de algumas semanas de uso, revisar os "Pontos abertos" da MC e da
    Nota, abaixo.
 
+8. **Duração da Memória (issue #9) — validar e atualizar o Hermes.** Feito no
+   código: campo `duration` (dias, 2–366, exige dia) na Data da Memória,
+   coluna `memory_duration`, indicador "N dias" na árvore MC, intervalo no
+   editor e no detalhe do calendário, que marca todos os dias cobertos.
+   Testado localmente (API e UI). Falta, do usuário: validar no `pkd2` e
+   atualizar a Skill `pkd` do Hermes com o novo trecho de
+   [`promptHermes.md`](promptHermes.md) (seção 4.1).
+
 7. **Link no corpo — validar em homologação.** Feito no código (ver
    "Link no corpo" abaixo). Antes do deploy, faça um backup do `DB_PATH`: a
    migração muda o `body_html` sem criar versão. No `pkd2`, abra uma Nota
