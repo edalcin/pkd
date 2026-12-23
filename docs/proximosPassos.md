@@ -93,7 +93,9 @@ do serviço**).
    **Anexos pelo token (2026-12-23).** `GET /api/attachments/{id}` aceita
    Bearer para anexos de Notas e Memórias (404 para Documento, 403 para item
    cifrado). O bypass do Cloudflare Access para `pkd.dalc.in/api/attachments`
-   já existe. Falta o deploy: até lá, a rota responde 401 ao token.
+   está ativo. Em produção desde 2026-12-23 (`83d24eb`, `:stable` sem tag
+   semver); no Hermes, `/opt/data/bin/pkd_attachment.py get <ID>`. Falta
+   atualizar o `pkd2` (o usuário faz manualmente).
 4. **Hermes corrigir Memórias sozinho (sem urgência).** O Hermes disse que
    precisa de um endpoint de edição, mas `PATCH /api/memories/{memory_id}` já
    existe (`server.go`, Bearer ou sessão; seção 4 do prompt). Por enquanto o

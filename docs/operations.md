@@ -311,9 +311,10 @@ publica porta: o acesso é pelo Cloudflare Tunnel (`pkd.dalc.in`, protegido por
 Cloudflare Access). Para chamar a API a partir de fora, use um túnel SSH até o
 IP do container na rede `cloudflare`.
 
-> ⚠️ Rode sempre `docker compose up -d pkd`, **com o nome do serviço**. Sem o
+> ⚠️ Rode sempre `docker-compose up -d pkd`, **com o nome do serviço**. Sem o
 > nome, o compose também liga o `notas`, que foi desligado de propósito
-> (`docker stop notas`, 2026-09-26) e deve continuar parado.
+> (`docker stop notas`, 2026-09-26) e deve continuar parado. A EC2 só tem o binário
+> `docker-compose`; `docker compose` (plugin) não existe lá.
 
 ---
 
@@ -348,13 +349,13 @@ docker pull ghcr.io/edalcin/pkd:stable
 docker image inspect ghcr.io/edalcin/pkd:stable --format '{{index .RepoDigests 0}}'
 
 # 5. Trocar o digest na linha image: do pkd no docker-compose.yml e recriar SÓ o pkd
-docker compose up -d pkd
+docker-compose up -d pkd
 ```
 
 ### Reversão de produção
 
 Volte a linha `image:` do `docker-compose.yml` salvo no backup (ou o digest da
-versão anterior) e rode `docker compose up -d pkd`. Se a versão nova migrou o
+versão anterior) e rode `docker-compose up -d pkd`. Se a versão nova migrou o
 banco de forma incompatível, pare o `pkd`, restaure o `pkd.sqlite` do backup
 e suba de novo. As migrações do PKD até hoje são só aditivas (colunas e
 índices novos), então a imagem anterior lê o banco novo.
