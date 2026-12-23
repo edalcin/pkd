@@ -177,6 +177,16 @@ POST <PKD_URL>/api/documents
 
 Confirme em uma linha: título e link `<PKD_URL>/#/doc/{id}`.
 
+## 6. Leia um anexo
+
+```http
+GET <PKD_URL>/api/attachments/{id}
+```
+
+Só anexos de Notas e Memórias. O `id` está no corpo (`body_html`) do item, em
+`/api/attachments/{id}`. `404`: o anexo não existe ou é de um Documento.
+`403`: o item está criptografado.
+
 ## Limites
 
 - Apagar, buscar ou listar conteúdo do PKD não é possível pela API. Se o

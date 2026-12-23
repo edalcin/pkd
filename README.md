@@ -115,6 +115,7 @@ O Hermes cria os três tipos de conteúdo com Bearer `PKD_IMPORT_TOKEN`, sem ses
 | Documento | `POST /api/documents` — `{title, content (HTML), tags?, attachments? (base64, [ADR-003](docs/adr/003-import-de-anexos-do-notas.md)), parent_id?, idempotency_key?}` → 201 (200 se a `idempotency_key` já existe). Sem `parent_id`, o Documento fica na raiz. Sem tag automática. Só criação |
 | Nota | `POST`, `GET`, `PATCH /api/notes` (ver [Nota](#nota)) |
 | Memória | `POST`, `GET`, `PATCH /api/memories` (ver [Memória Cronológica](#memória-cronológica-mc)) |
+| Anexo | `GET /api/attachments/{id}` — só anexos de Notas e Memórias; anexo de Documento → 404, de item cifrado → 403 |
 
 Sem `PKD_IMPORT_TOKEN`, essas rotas aceitam só a sessão de login. O antigo `POST /api/import` (app Notas) foi removido.
 
@@ -224,7 +225,7 @@ PKD_IMPORT_TOKEN=token-secreto-compartilhado-com-agentes  # opcional
 | `PKD_MAX_ATTACHMENT_MB` | não | `100` | Tamanho máximo de arquivo anexado (MB) |
 | `PKD_TRUST_PROXY_HEADERS` | não | `0` | Defina como `1` apenas atrás de proxy reverso confiável |
 | `PKD_BASE_URL` | não | *(host da request)* | URL pública base para links de compartilhamento (ex: `https://pkd.exemplo.com/`) |
-| `PKD_IMPORT_TOKEN` | não | *(desativado)* | Token secreto (Bearer) para as APIs de agentes: `POST /api/documents`, Memórias (`/api/memories`) e Notas (`/api/notes`). Se vazio, essas rotas aceitam só sessão de login. Gere com `openssl rand -hex 32` |
+| `PKD_IMPORT_TOKEN` | não | *(desativado)* | Token secreto (Bearer) para as APIs de agentes: `POST /api/documents`, Memórias (`/api/memories`), Notas (`/api/notes`) e download de anexos de Notas e Memórias (`GET /api/attachments/{id}`). Se vazio, essas rotas aceitam só sessão de login. Gere com `openssl rand -hex 32` |
 | `PKD_S3_BUCKET` | não | *(vazio)* | Nome do bucket S3; junto com `PKD_S3_REGION` habilita S3 como backend disponível |
 | `PKD_S3_REGION` | não | *(vazio)* | Região AWS do bucket (ex: `us-east-1`) |
 | `PKD_S3_PREFIX` | não | *(vazio)* | Prefixo de caminho dentro do bucket (ex: `pkd/attachments/`) |

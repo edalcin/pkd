@@ -39,8 +39,9 @@ type Config struct {
 	BaseURL string
 
 	// ImportToken is the pre-shared Bearer secret for agents (Hermes) on
-	// POST /api/documents and /api/notes, /api/memories. If empty, those
-	// routes accept only the UI session.
+	// POST /api/documents and /api/notes, /api/memories, and on
+	// GET /api/attachments/{id} (files of Notas and Memórias only). If empty,
+	// those routes accept only the UI session.
 	ImportToken string
 
 	// GeminiAPIKey is the API key for the Gemini embedding API (GEMINI_API_KEY env var).

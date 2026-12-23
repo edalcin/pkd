@@ -198,6 +198,19 @@ func (s *Server) handleGetAttachment() http.HandlerFunc {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
+		// The agent token reads Notas and Memórias, never Documentos. Same 404
+		// as an unknown ID, so the token cannot tell which IDs exist.
+		if isBearerRequest(r) {
+			doc, err := s.docs.GetByID(att.DocumentID)
+			if err != nil && !errors.Is(err, store.ErrNotFound) {
+				http.Error(w, "internal error", http.StatusInternalServerError)
+				return
+			}
+			if err != nil || (!doc.IsNote && doc.MemoryID == "") {
+				http.Error(w, "not found", http.StatusNotFound)
+				return
+			}
+		}
 		if !s.requireDocUnlocked(w, r, att.DocumentID) {
 			return
 		}

@@ -219,6 +219,10 @@ func (s *Server) buildRouter() http.Handler {
 	r.With(s.tokenOrSession).Get("/api/notes/{id}", s.handleGetNote())
 	r.With(s.tokenOrSession).Patch("/api/notes/{id}", s.handlePatchNote())
 
+	// Attachment download: agents (bearer PKD_IMPORT_TOKEN, files of Notas and
+	// Memórias only) or the UI session. Delete stays session-only.
+	r.With(s.tokenOrSession).Get("/api/attachments/{id}", s.handleGetAttachment())
+
 	// Static assets (unauthenticated).
 	// Svelte build outputs to /assets/ with hashed filenames; legacy paths kept.
 	sf := staticFileServer()
@@ -304,7 +308,6 @@ func (s *Server) buildRouter() http.Handler {
 		r.Get("/api/documents/{id}/attachments", s.handleListAttachments())
 		r.Post("/api/documents/{id}/attachments", s.handleCreateAttachment())
 		r.Post("/api/documents/{id}/attachments/from-url", s.handleCreateAttachmentFromURL())
-		r.Get("/api/attachments/{id}", s.handleGetAttachment())
 		r.Delete("/api/attachments/{id}", s.handleDeleteAttachment())
 
 		// Share links (owner management)
