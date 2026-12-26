@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 3 * * 0'  # todo domingo às 03:00 UTC
   workflow_dispatch:       # permite rodar manualmente
+    inputs:
+      dry_run:
+        description: 'Apenas lista o que seria apagado'
+        type: boolean
+        default: true
 
 permissions:
   packages: write
@@ -18,7 +23,14 @@ jobs:
         uses: snok/container-retention-policy@v2
         with:
           account-type: personal
-          grace-period: 30d
-          keep-at-least: 5
+          image-names: pkd
+          cut-off: 30 days ago UTC
+          # Não usar keep-at-least: na v2 ele ignora filter-tags e apaga outras tags.
           filter-tags: sha-*
+          # Versões que também são deploy ou release nunca são apagadas.
+          skip-tags: stable,edge,latest,v*,[0-9]*
+          # Imagens sem tag podem ser manifestos filhos de :stable e :edge.
+          filter-include-untagged: false
           token: ${{ secrets.GITHUB_TOKEN }}
+          token-type: github-token
+          dry-run: ${{ inputs.dry_run || false }}
