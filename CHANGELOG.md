@@ -170,3 +170,269 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - Política IAM mínima inclui agora `s3:DeleteObjects` (sweep) e `s3:AbortMultipartUpload`. Operações em buckets existentes podem precisar atualização da policy.
 - Endpoints legados `/api/admin/storage/backup-attachments` (GET) e `/api/admin/storage/restore-attachments` (POST) continuam funcionando para o backend local. Marcados como legacy em comentário no código; remoção planejada para release futura após validação dos novos endpoints em produção.
+
+## Histórico resumido por data
+
+Resumo que antes ficava no `README.md`, da v1.0 à v1.3.0.
+
+### 2026-09-26 — `v1.3.0`
+
+**Nota**
+
+- Terceiro tipo de conteúdo: **Nota**, documento sem pai nem filhos, fora da árvore normal, com bloco próprio "Notas" na barra lateral (favoritas primeiro, depois mais recentes; filtros de tag/favorito)
+- API `POST /api/notes` (idempotente por `idempotency_key`, `created_at`/`updated_at` honrados só via Bearer), `GET`/`PATCH /api/notes/{id}`, `GET /api/notes`; Bearer `PKD_IMPORT_TOKEN` ou sessão
+- Conversão só de ida: `POST /api/notes/{id}/convert` para Documento (posição na árvore) ou Memória (Data da Memória, ID `MEM-…`); arrastar a Nota para a árvore ou para o bloco MC dispara a conversão na interface
+- "+ Nova Nota" pede só o título e abre o editor completo; ícone padrão `bx-sticky-note`
+- Migração aditiva (`is_note`, `note_key` em `documents`, sem backfill)
+- As 74 notas ativas do app Notas foram migradas (homologação e produção); o app Notas foi desligado
+
+**Correções**
+
+- `/healthz` prendia a única conexão do banco (`QueryRow().Err()` sem `Scan`); depois da primeira checagem o servidor inteiro parava de responder
+- O bloco Notas perdia o filtro de tag/favoritos ao recarregar depois de renomear, arquivar ou mandar para a lixeira
+
+### 2026-09-24
+
+**Memória Cronológica (MC)**
+
+- Nova árvore Ano → Mês → Dia no menu lateral para **Memórias**: documentos posicionados pela Data da Memória (só o ano é obrigatório; hora exata ou Período opcionais)
+- ID público estável `MEM-AAAA[-MM[-DD[T<HH>[MM]]]]-SUFIXO6`; corrigir a data não muda o ID ([ADR-007](docs/adr/007-id-publico-de-memoria.md))
+- API `POST /api/memories` (idempotente por `idempotency_key`), `GET`/`PATCH /api/memories/{MEM-id}`; Bearer `PKD_IMPORT_TOKEN` ou sessão
+- "+ Nova Memória" na interface; Data da Memória e ID copiável no editor
+- Migração aditiva (colunas e índices novos em `documents`, sem backfill)
+- Prompt para a Skill do Hermes em [`docs/promptHermes.md`](docs/promptHermes.md)
+
+---
+
+### 2026-07-28
+
+**Busca híbrida por fusão RRF — fim do seletor de modo**
+
+- `GET /api/tree?q=…` passa a rodar sempre os dois recuperadores (léxico via FTS5+LIKE, semântico via embeddings Gemini) e funde os resultados por **Reciprocal Rank Fusion** (`k=60`); sem `GEMINI_API_KEY` a perna semântica fica vazia e a fusão degrada exatamente para a ordem léxica — sem `503`, sem seletor de modo
+- Removido o `<select>` "Léxica | Semântica" da topbar e os stores `searchMode`/`semanticAvailable` — busca sempre única e automática
+- Piso semântico reduzido de 0.45 para 0.30 e top-k de 50 para 100 (o RRF já pondera por posição de rank, não por corte rígido de similaridade)
+- Ver [ADR-002](docs/adr/002-hybrid-search-rrf-fusion.md) para a decisão completa
+
+---
+
+### 2026-06-10
+
+**Sessão persistente e restauração do último documento**
+
+- Timeout de inatividade da sessão aumentado de 60 min para 30 dias (43200 min) — usuário permanece logado entre sessões do browser sem precisar re-autenticar. Variável `PKD_SESSION_IDLE_MINUTES` ainda permite sobrescrever o valor em produção
+- Último documento visitado salvo em `localStorage` a cada navegação; restaurado automaticamente ao abrir a ferramenta quando a URL não possui hash específico
+- Home (`/`) não é salvo como "último estado" — navegação intencional à raiz nunca polui o restore
+
+---
+
+### 2026-06-09
+
+**Títulos de documentos únicos**
+
+- Títulos funcionam como identificadores nas relações entre documentos — duplicatas passam a ser bloqueadas no nível do banco (índice `UNIQUE` parcial) e da API (HTTP 409)
+- Ao tentar salvar um título já existente, diálogo informa o conflito e oferece botão para navegar ao documento existente
+- Documentos existentes com títulos duplicados detectados e corrigidos na migração
+
+---
+
+### 2026-06-08
+
+**Navegação por histórico de documentos**
+
+- Botões ← e → na barra superior (desktop) navegam pelo histórico de documentos visitados na sessão atual
+- Atalhos de teclado: `Alt+←` (voltar) e `Alt+→` (avançar) — funcionam em qualquer view
+- Histórico em memória: preservado durante a sessão, não persiste entre recarregamentos de página
+
+---
+
+### 2026-06-06
+
+**Filtro na Graph View**
+
+- Campo de filtro da barra superior passa a atuar também na visualização em grafo
+- Nós que não correspondem ao texto filtrado são ocultados; arestas de vizinhos diretos dos nós visíveis são mantidas para preservar contexto de conexões
+
+---
+
+### 2026-06-07
+
+**Links inline no editor (`[Título]`)**
+
+- Digite `[` no editor para ativar autocomplete de documentos internos com busca FTS5 em tempo real
+- Selecionar um resultado substitui o texto digitado por um chip de link clicável (`docLink` inline node)
+- Clicar no chip navega para o documento vinculado (`#/doc/{id}`)
+- Links bidirecionais: sincronizados automaticamente na tabela `document_links` a cada save (parser HTML existente via `data-doc-link`)
+- Export Markdown: chips renderizam como `[Título do Documento]`
+
+---
+
+### 2026-06-01
+
+**Importar imagens externas como attachments**
+
+- Ao colar conteúdo de outros sites ("corta-e-cola"), imagens hospedadas externamente (`<img src="https://...">`) podem ser convertidas em attachments internos
+- **No editor**: botão `🌐⬇` aparece na barra de ferramentas quando o documento contém imagens externas. Desabilitado durante a operação (evita duplo-clique); desaparece imediatamente após importação completa; exibe resultado inline ("N importada(s) / N falhou") por 5 s
+- **Na Administração → Arquivos**: nova seção "Imagens externas" lista todos os documentos afetados com contagem de imagens por documento. Botão "Importar" por linha; se o documento estiver aberto no editor, o conteúdo é sincronizado automaticamente sem recarregar a página
+- Endpoints: `POST /api/documents/{id}/attachments/from-url` (editor), `GET /api/admin/external-images`, `POST /api/admin/documents/{id}/import-external-images`
+- Segurança: fetch server-side protegido contra SSRF com bloqueio de IPs privados, loopback e metadata (169.254.x) via `net.Dialer.Control` pós-DNS
+
+---
+
+### 2026-05-29
+
+**Gerenciador de arquivos órfãos em Administração → Arquivos**
+
+- Botão "🔍 Verificar Órfãos" ao lado de "↻ Atualizar" na aba Arquivos carrega a lista de arquivos no disco sem registro no banco (órfãos de uploads com falha ou exclusões incompletas)
+- Cada arquivo órfão exibe nome, tamanho, botão "⬇ Baixar" (download individual) e "🗑 Eliminar" (exclusão com confirmação)
+- Endpoints: `GET /api/admin/attachments/orphans` retorna lista completa com tamanhos; `GET /api/admin/attachments/orphans/download?key=…` faz download; `DELETE /api/admin/attachments/orphans/item?key=…` elimina
+- Segurança: download e delete verificam que a chave é de fato um órfão antes de agir
+- Aba Limpeza: passa a fazer apenas `VACUUM` (gerenciamento de órfãos movido para Arquivos)
+
+---
+
+### 2026-05-28
+
+**Histórico de versões de documentos**
+
+- Snapshot automático do conteúdo (título + corpo + ícone) a cada save, com dedup SHA-256 — saves idênticos não geram versão
+- Retenção padrão: 50 versões por documento; configurável em **Administração → Configurações → Versões**
+- Botão `⏱` na barra de ações do documento abre dialog de histórico: lista versões com data/hora, preview do conteúdo, restauração com confirmação
+- Excluir versão individual: ícone de lixeira por entrada (aparece no hover), com confirmação
+- Endpoints: `GET /api/documents/:id/versions`, `GET /api/documents/:id/versions/:vid`, `POST /api/documents/:id/versions/:vid/restore`, `DELETE /api/documents/:id/versions/:vid`
+- Nova tabela: `document_versions` (CASCADE ao excluir o documento, indexada por doc+id DESC)
+- Admin → Configurações: campo numérico para `versions.max_per_doc` (validado 1–10000)
+
+**Reconciliação S3 ↔ DB** (fix em Administração → Storage)
+
+- Novo botão "Reconciliar S3 ↔ DB": varre o bucket S3, identifica arquivos com `storage_location` incorreto no banco (comum após restore de backup do banco sem os arquivos S3) e corrige sem mover arquivos
+- Migração agora expõe `total_found` além de `copied` — quando `total_found=0` a UI sugere usar o reconcile antes de migrar
+- Endpoint: `POST /api/admin/storage/reconcile`
+
+---
+
+### 2026-05-21
+
+**Mobile master-detail**
+
+- Interface mobile (≤ 640 px) redesenhada: tela-lista com topbar de 2 linhas (ícones de ação na primeira linha, campo de busca largo na segunda) e árvore de documentos ocupando a tela inteira
+- Documentos, grafo, calendário e admin abrem em tela-detalhe com botão ← na topbar para voltar à lista
+- Drawer hambúrguer removido (padrão master-detail torna-o redundante)
+- Desktop (≥ 641 px) inalterado
+
+**Favoritar da barra de ações**
+
+- Botão ⭐ adicionado à barra de ações do documento (entre "Copiar link" e "Trancar")
+- Alterna favorito diretamente no documento aberto; sincroniza automaticamente com a árvore lateral
+
+---
+
+### 2026-05-18
+
+**Backup e restauração de anexos com backend S3** (feature 005)
+
+- **Backup assíncrono S3** — novo endpoint `POST /api/admin/storage/backup-start` gera ZIP no próprio bucket via streaming multipart (`io.Pipe` + `manager.Uploader`), sem usar disco da instância. URL pré-assinada para download direto (TTL 15 min, re-gerável). Job tracking com polling de progresso.
+- **Restauração assíncrona cross-backend** — `POST /api/admin/storage/restore-start` aceita o ZIP gerado pela aplicação. ZIP de produção (S3) pode ser restaurado em desenvolvimento (local) e vice-versa. Backend S3 usa Range GETs (`io.ReaderAt`) para evitar disco; backend local usa temp file.
+- **Manifesto interno** com SHA256 como chave lógica — dedup natural no ZIP, fan-out automático no restore quando múltiplas linhas de `attachments` compartilham conteúdo.
+- **Integridade verificada por entrada** — hash mismatch reportado sem abortar restauração; entradas órfãs ignoradas e listadas.
+- **3 modos de conflito** no restore: `overwrite` (padrão), `keep`, `abort`.
+- **Sweep automático** no startup remove ZIPs temporários órfãos com idade > 24h em `_backup-tmp/`.
+- **Single-in-flight por backend** com `BackupJobManager` (mutex + LRU 50, `ErrJobInFlight` → 409).
+- **Backfill SHA256** automático para linhas históricas sem hash, executado durante o backup via `io.TeeReader`.
+- **IAM**: novas ações necessárias `s3:DeleteObjects` (sweep) e `s3:AbortMultipartUpload`.
+
+Tests: 20 unit tests novos (manifest, jobs, writer, reader, fan-out, on_conflict modes, hash mismatch, in-place, per-entry failure isolation). Documentação completa em [`docs/operations.md`](docs/operations.md).
+
+---
+
+### 2026-05-09
+
+**Editor**
+- Breadcrumb de hierarquia abaixo do título: ancestrais clicáveis via CTE recursiva no backend; navegue para qualquer nível da hierarquia com um clique
+
+---
+
+### 2026-05-08
+
+**Armazenamento S3**
+- Backend S3 (AWS SDK v2, SSE-S3, Intelligent-Tiering) com interface `storage.Backend` e injeção de dependência
+- Migração Local → S3 com verificação SHA256 por arquivo; processo idempotente e seguro para re-execução
+- Painel de administração: teste de conexão, migração, ativação de backend e limpeza da origem
+- Novas variáveis: `PKD_S3_BUCKET`, `PKD_S3_REGION`, `PKD_S3_PREFIX`, `PKD_S3_ACCESS_KEY_ID`, `PKD_S3_SECRET_ACCESS_KEY`
+
+**Backup de anexos**
+- Download ZIP de todos os anexos do backend local (`GET /api/admin/storage/backup-attachments`)
+- Restauro via ZIP (`POST /api/admin/storage/restore-attachments`) — migração entre instâncias sem rsync/SCP
+
+---
+
+### 2026-05-03
+
+**Graph View**
+- Hierarquia pai/filho visualizada como arestas tracejadas com cor de destaque (`--accent`)
+- Toggles independentes: **Hierarquia**, **Links entre docs**, **Relações com tags** — oculta/exibe nós e arestas sem reiniciar a simulação de força
+- Filtro de nós por tipo de relação: ao ativar um toggle, apenas documentos com aquele tipo de relação aparecem (a menos que "Todos os docs" esteja ativo)
+- Cores distintas por tipo de aresta: azul (links), rosa (tags), accent tracejado (hierarquia)
+
+---
+
+### 2026-05-02
+
+**Arquivamento**
+- Arquivar/desarquivar via ícone na barra do editor (sempre visível, como o cadeado)
+- Arquivar pai cascateia recursivamente para todos os filhos; auto-tranca ao arquivar
+- Desarquivar pai cascateia para todos os filhos recursivamente
+- Documento arquivado pode ser editado normalmente se destrancado individualmente
+- Auto-save desativado para documentos trancados
+
+**Links entre documentos**
+- Relações passam a ser **simétricas e sem direção**: ambos os documentos exibem a mesma lista única de "Relacionados", sem distinção entre "Notas relacionadas" e "Referenciado por"
+
+**Graph View**
+- `edge_type` separado em `link` e `tag` no backend, preparando suporte a toggles de visibilidade
+
+**Admin**
+- Tabela de gerenciamento de links externos na aba Links (responsiva ao espaço disponível)
+
+---
+
+### 2026-04-21
+
+**Integração com Notas**
+- Endpoint `POST /api/import` autenticado via Bearer token (`PKD_IMPORT_TOKEN`); cria documento com conteúdo HTML, tags da nota de origem e tag `notas`; desativado quando a variável não está configurada
+- CSRF middleware atualizado para ignorar requisições com `Authorization: Bearer` — chamadas server-to-server não são vulneráveis a CSRF e não precisam de cookie
+
+**Árvore lateral**
+- Filtro unificado: campo de busca integrado à árvore, substituindo os dois controles anteriores (busca e filtro separados)
+- Ícones Boxicons para cada documento: seletor dinâmico com busca por nome; ícone de pasta atribuído automaticamente a documentos com filhos
+- Estado expandido/colapsado da árvore persistido no `localStorage` entre sessões
+
+**Editor**
+- Modo foco abre o editor em uma janela separada (popup) sem a interface principal; conteúdo sincronizado de volta ao fechar
+
+**CI/CD**
+- Workflow GitHub Actions adicionado: build e push automático de `ghcr.io/edalcin/pkd:latest` a cada push no `main`
+
+---
+
+### v1.0 — 2026-04-19
+
+Primeira versão estável e completa do PKD.
+
+**Editor**
+- Redimensionamento de imagens inline por alça de arrastar
+- Exportação de documentos como Markdown (`.md`) com download direto no browser
+- Correção de race condition que causava documento vazio ao navegar rapidamente entre documentos
+- Prevenção de conflito de versão espúrio causado por saves concorrentes no auto-save
+
+**Organização**
+- Reordenação manual de documentos por drag-and-drop na árvore lateral
+- Ordenação A-Z e cronológica na árvore
+- Filtro por documentos favoritos (⭐)
+- Marcar/desmarcar documentos como favoritos
+
+**Compartilhamento**
+- Redesign da view pública de documentos compartilhados
+- `PKD_BASE_URL` para geração correta de links atrás de proxy reverso
+
+**Segurança**
+- Sanitização de URLs relativas no HTML (correção de regressão)
