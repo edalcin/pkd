@@ -62,8 +62,8 @@ func (s *SettingsStore) SetVersionsMaxPerDoc(value string) error {
 }
 
 // ChatModel returns the configured Chat model, falling back to the compiled
-// default when unset. A persisted value outside the whitelist is ignored with
-// the same fallback: rewriting the administrator's setting silently is worse
+// default when unset. A persisted value that is not a chat model ID is ignored
+// with the same fallback: rewriting the administrator's setting silently is worse
 // than ignoring it (ADR-004 D7 established this).
 func (s *SettingsStore) ChatModel() (string, error) {
 	v, err := s.Get("chat.model")

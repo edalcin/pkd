@@ -56,14 +56,18 @@
   // Embedding settings (model is fixed server-side; read-only here)
   let embedSettings = $state(null)
 
-  // Modelo de Chat — espelha a whitelist compilada em internal/store/chat.go.
-  // ADR-006 D9: Flash estável como padrão; a família Gemini 4 é oferecida
-  // porque a falha de modelo é visível no chat.
-  const CHAT_MODELS = [
-    { id: 'models/gemini-3.8-flash', label: 'Gemini 3.8 Flash — rápido e barato (padrão)' },
-    { id: 'models/gemini-4-hydrogen', label: 'Gemini 4 Hydrogen — rápido, geração nova' },
-    { id: 'models/gemini-4-carbon', label: 'Gemini 4 Carbon — raciocínio mais forte' },
-  ]
+  // Modelo de Chat — a lista vem da API do Gemini, conforme a chave do
+  // servidor (ADR-006 D9). O modelo salvo entra sempre nas opções, mesmo fora
+  // da lista, para o <select> nunca aparecer em branco.
+  let chatModels = $state([])
+  let chatModelDefault = $state('')
+  let chatModelsStatus = $state('idle') // 'idle' | 'loading' | 'ready' | 'error'
+  let savedChatModel = $state('')
+  let chatModelOptions = $derived(
+    !savedChatModel || chatModels.some(m => m.id === savedChatModel)
+      ? chatModels
+      : [{ id: savedChatModel, label: `${savedChatModel.replace('models/', '')} (em uso)` }, ...chatModels]
+  )
   let chatModel = $state('')
   let chatModelSaving = $state(false)
   let chatModelMsg = $state('')
@@ -156,11 +160,24 @@
       if (data?.['versions.max_per_doc']) versionsMaxPerDoc = data['versions.max_per_doc']
       if (data) embedSettings = data
       // O servidor reporta o modelo EFETIVO (cai para o default quando o
-      // valor persistido saiu da whitelist), então o <select> nunca aparece
+      // valor persistido não é um ID de chat), então o <select> nunca aparece
       // em branco — o defeito que ADR-004 D7 documenta.
-      if (data?.['chat.model']) chatModel = data['chat.model']
+      if (data?.['chat.model']) chatModel = savedChatModel = data['chat.model']
+      if (data?.['embed.key_configured'] === 'true') loadChatModels()
     })
   })
+
+  async function loadChatModels() {
+    chatModelsStatus = 'loading'
+    try {
+      const data = await apiGet('/api/admin/chat-models')
+      chatModels = data.models
+      chatModelDefault = data.default
+      chatModelsStatus = 'ready'
+    } catch {
+      chatModelsStatus = 'error'
+    }
+  }
 
   async function loadTrash() {
     trash = (await apiGet('/api/admin/trash')) || []
@@ -190,6 +207,7 @@
     chatModelMsg = ''
     try {
       await apiPut('/api/admin/settings', { key: 'chat.model', value: chatModel })
+      savedChatModel = chatModel
       chatModelMsg = 'Salvo!'
       setTimeout(() => { chatModelMsg = '' }, 2000)
     } catch {
@@ -1987,8 +2005,8 @@
         {/if}
         <div class="versions-setting-row">
           <select bind:value={chatModel} aria-label="Modelo de IA do Chat">
-            {#each CHAT_MODELS as m (m.id)}
-              <option value={m.id}>{m.label}</option>
+            {#each chatModelOptions as m (m.id)}
+              <option value={m.id}>{m.label}{m.id === chatModelDefault ? ' (padrão)' : ''}</option>
             {/each}
           </select>
           <span class="muted" style="font-size:.85rem">modelo que gera as respostas</span>
@@ -1999,7 +2017,16 @@
             <span class="versions-setting-msg">{chatModelMsg}</span>
           {/if}
         </div>
+        {#if chatModelsStatus === 'loading'}
+          <p class="muted" style="font-size:.85rem;margin-top:.75rem">Consultando os modelos disponíveis…</p>
+        {:else if chatModelsStatus === 'error'}
+          <p class="muted" style="font-size:.85rem;margin-top:.75rem">
+            Não foi possível consultar os modelos na API do Gemini.
+            <button class="btn" onclick={loadChatModels}>Tentar de novo</button>
+          </p>
+        {/if}
         <p class="muted" style="font-size:.85rem;margin-top:.75rem">
+          A lista traz a versão mais recente de cada modelo disponível para a chave do servidor.
           Trocar o modelo não invalida nada: afeta apenas a próxima resposta.
           Diferente do modelo de embedding, que é fixo porque trocá-lo exigiria
           reprocessar todo o acervo.

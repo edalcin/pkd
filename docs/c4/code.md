@@ -348,6 +348,7 @@ O servidor Go serve apenas `/` → `index.html` (com `Cache-Control: no-cache` p
 | DELETE | `/api/documents/{id}/versions/{vid}` | `handleDeleteVersion` | Exclui snapshot individual |
 | GET | `/api/admin/settings` | `handleAdminGetSettings` | Lê configurações persistidas (whitelist) |
 | PUT | `/api/admin/settings` | `handleAdminPutSettings` | Salva configuração (`versions.max_per_doc`) |
+| GET | `/api/admin/chat-models` | `handleAdminChatModels` | Modelos de chat mais recentes disponíveis para a `GEMINI_API_KEY` (consulta a API do Gemini) |
 | POST | `/api/admin/backup` | `handleAdminBackup` | Download do SQLite via VACUUM INTO |
 | POST | `/api/admin/restore` | `handleAdminRestore` | Restaura backup (requer confirmação) |
 | POST | `/api/admin/cleanup` | `handleAdminCleanup` | VACUUM no banco de dados |

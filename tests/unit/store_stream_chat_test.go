@@ -43,7 +43,7 @@ func TestStreamChat_ParsesSSE(t *testing.T) {
 	defer restore()
 
 	var got strings.Builder
-	err := store.StreamChat(context.Background(), "secret-key", store.ChatModelFlash,
+	err := store.StreamChat(context.Background(), "secret-key", store.DefaultChatModel,
 		"regras de sistema",
 		[]store.ChatDoc{{ID: 1, Title: "Fotossíntese", Date: "23/09/2025", Body: "corpo do documento"}},
 		[]store.ChatMessage{{Role: "user", Text: "o que sei disso?"}},
@@ -87,7 +87,7 @@ func TestStreamChat_SafetyBlock(t *testing.T) {
 	restore := store.SetGeminiBaseURLForTest(srv.URL + "/v1beta/")
 	defer restore()
 
-	err := store.StreamChat(context.Background(), "k", store.ChatModelFlash, "sys", nil,
+	err := store.StreamChat(context.Background(), "k", store.DefaultChatModel, "sys", nil,
 		[]store.ChatMessage{{Role: "user", Text: "x"}}, 100, func(string) error { return nil })
 	if err == nil || !strings.Contains(err.Error(), "safety") {
 		t.Fatalf("want safety error, got %v", err)

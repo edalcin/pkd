@@ -12,33 +12,6 @@ import (
 	"time"
 )
 
-// Chat models. Whitelist compilada de propósito: listar GET /v1beta/models em
-// tempo real trouxe ~40 modelos irrelevantes (embedding, TTS, imagem, previews)
-// e uma chamada de rede que pode falhar. Ver ADR-006 D9.
-//
-// Revisão 2026-11: gemini-3.7-flash saiu do AI Studio (a API o redireciona
-// para 3.8-flash) e "gemini-3.1-pro" nunca existiu sem o sufixo -preview, por
-// isso ambos saíram. A família 4 não traz badge de estabilidade na página de
-// modelos; é oferecida porque aqui a falha é VISÍVEL (o chat responde com
-// erro) — diferente da busca semântica, que degradava em silêncio e foi o que
-// motivou ADR-004 D7. O default continua sendo o Flash estável.
-const (
-	ChatModelFlash    = "models/gemini-3.8-flash"
-	ChatModelHydrogen = "models/gemini-4-hydrogen"
-	ChatModelCarbon   = "models/gemini-4-carbon"
-
-	DefaultChatModel = ChatModelFlash
-)
-
-// IsValidChatModel reports whether m is in the compiled whitelist.
-func IsValidChatModel(m string) bool {
-	switch m {
-	case ChatModelFlash, ChatModelHydrogen, ChatModelCarbon:
-		return true
-	}
-	return false
-}
-
 // geminiBaseURL is the single definition of the API root, shared by the
 // embedding and the generation callers so the two can never drift.
 // A var, not a const, only so tests can point the client at a fake server;

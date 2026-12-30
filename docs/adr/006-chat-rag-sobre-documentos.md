@@ -223,9 +223,27 @@ Carbon (raciocínio mais forte) reproduzem a distinção rápido vs forte na nov
 geração. Neon e Argon ficaram de fora para manter o `<select>` curto. Valor
 salvo fora da whitelist cai no default sem reescrever o banco (inalterado).
 
-**Alternativa descartada:** listar `GET /v1beta/models` em tempo real. Traz
-~40 modelos irrelevantes (embedding, TTS, imagem, previews) e uma chamada de
-rede que pode falhar no carregamento da tela de admin.
+**Alternativa descartada (adotada em 2026-12-30, abaixo):** listar
+`GET /v1beta/models` em tempo real. Traz ~40 modelos irrelevantes (embedding,
+TTS, imagem, previews) e uma chamada de rede que pode falhar no carregamento da
+tela de admin.
+
+**Revisão 2026-12-30: lista ao vivo.** A whitelist compilada ficou desatualizada
+duas vezes em dois meses. `store.ListChatModels` consulta `GET /v1beta/models`
+com a chave do servidor e resolve as duas objeções acima:
+
+- **Modelos irrelevantes:** só entram IDs `gemini-<versão>-<variante>[-preview]`
+  com `generateContent`, `thinking` e contexto de pelo menos 1M tokens. De cada
+  variante (flash, flash-lite, pro, carbon...) fica só a versão mais recente; na
+  mesma versão, a estável vence a preview.
+- **Falha de rede:** a lista tem endpoint próprio (`GET /api/admin/chat-models`).
+  Se falhar, a tela abre com o modelo salvo e um botão "Tentar de novo".
+
+Ao salvar, o servidor confere o modelo na lista ao vivo. Na leitura, confere só o
+formato do ID, que entra na URL da API. Um modelo salvo que saiu do ar não cai
+mais no default: o Chat mostra o erro 404 e manda escolher outro. O default
+(`models/gemini-3.8-flash`) continua compilado. Constar na lista não garante cota
+para a chave; sem cota, o Chat mostra o erro 429.
 
 ### D10 — Header `x-goog-api-key`; `embedBatch` migra junto
 

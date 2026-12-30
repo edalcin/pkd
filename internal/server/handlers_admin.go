@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -665,6 +666,28 @@ func (s *Server) handleAdminGetSettings() http.HandlerFunc {
 	}
 }
 
+// handleAdminChatModels lists the newest chat models the configured Gemini key
+// can use (GET /api/admin/chat-models). Separate from the settings endpoint so
+// a slow or failing Gemini API never holds up the administration screen.
+func (s *Server) handleAdminChatModels() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.cfg.GeminiAPIKey == "" {
+			http.Error(w, "GEMINI_API_KEY not configured", http.StatusServiceUnavailable)
+			return
+		}
+		models, err := store.ListChatModels(r.Context(), s.cfg.GeminiAPIKey)
+		if err != nil {
+			log.Printf("admin: list chat models: %v", err)
+			http.Error(w, "could not list Gemini models", http.StatusBadGateway)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"models":  models,
+			"default": store.DefaultChatModel,
+		})
+	}
+}
+
 // handleAdminForgetDevices revokes every trusted 2FA device, forcing a code
 // prompt on the next login from any browser.
 func (s *Server) handleAdminForgetDevices() http.HandlerFunc {
@@ -853,9 +876,24 @@ func (s *Server) handleAdminSetSettings() http.HandlerFunc {
 				return
 			}
 		case "chat.model":
-			if !store.IsValidChatModel(req.Value) {
-				http.Error(w, "chat.model is not a supported model", http.StatusBadRequest)
+			// Re-saving the current model is always allowed: it may have been
+			// superseded in the list and still be served by the API.
+			current, err := s.settings.ChatModel()
+			if err != nil {
+				http.Error(w, "internal error", http.StatusInternalServerError)
 				return
+			}
+			if req.Value != current {
+				models, err := store.ListChatModels(r.Context(), s.cfg.GeminiAPIKey)
+				if err != nil {
+					log.Printf("admin: list chat models: %v", err)
+					http.Error(w, "could not list Gemini models", http.StatusBadGateway)
+					return
+				}
+				if !slices.ContainsFunc(models, func(m store.ChatModelInfo) bool { return m.ID == req.Value }) {
+					http.Error(w, "chat.model is not a supported model", http.StatusBadRequest)
+					return
+				}
 			}
 			if err := s.settings.SetChatModel(req.Value); err != nil {
 				http.Error(w, "internal error", http.StatusInternalServerError)

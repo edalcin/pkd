@@ -187,7 +187,9 @@ botão **"Salvar como documento"** transforma a conversa num documento PKD
 normal — indexado, versionado e linkável como qualquer outro.
 
 O **Modelo de Chat** é escolhido em **Administração → Preferências → Chat com
-os documentos** (chave `chat.model`). Não confundir com o modelo de
+os documentos** (chave `chat.model`). A lista vem da API do
+Gemini e traz a versão mais recente de cada modelo disponível para a
+`GEMINI_API_KEY` do servidor. Não confundir com o modelo de
 *embedding*, que é fixo: trocar o de Chat afeta apenas a próxima resposta,
 enquanto trocar o de embedding exigiria reprocessar todo o acervo.
 
