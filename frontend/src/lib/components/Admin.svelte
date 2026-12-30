@@ -2026,7 +2026,7 @@
           </p>
         {/if}
         <p class="muted" style="font-size:.85rem;margin-top:.75rem">
-          A lista traz a versão mais recente de cada modelo disponível para a chave do servidor.
+          A lista traz a versão mais recente de cada modelo Gemini 4 disponível para a chave do servidor.
           Trocar o modelo não invalida nada: afeta apenas a próxima resposta.
           Diferente do modelo de embedding, que é fixo porque trocá-lo exigiria
           reprocessar todo o acervo.

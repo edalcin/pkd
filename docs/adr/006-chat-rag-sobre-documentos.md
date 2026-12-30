@@ -232,9 +232,9 @@ tela de admin.
 duas vezes em dois meses. `store.ListChatModels` consulta `GET /v1beta/models`
 com a chave do servidor e resolve as duas objeções acima:
 
-- **Modelos irrelevantes:** só entram IDs `gemini-<versão>-<variante>[-preview]`
+- **Modelos irrelevantes:** só entram IDs `gemini-4[.x]-<variante>[-preview]`
   com `generateContent`, `thinking` e contexto de pelo menos 1M tokens. De cada
-  variante (flash, flash-lite, pro, carbon...) fica só a versão mais recente; na
+  variante (hydrogen, carbon, neon...) fica só a versão mais recente; na
   mesma versão, a estável vence a preview.
 - **Falha de rede:** a lista tem endpoint próprio (`GET /api/admin/chat-models`).
   Se falhar, a tela abre com o modelo salvo e um botão "Tentar de novo".
@@ -242,8 +242,14 @@ com a chave do servidor e resolve as duas objeções acima:
 Ao salvar, o servidor confere o modelo na lista ao vivo. Na leitura, confere só o
 formato do ID, que entra na URL da API. Um modelo salvo que saiu do ar não cai
 mais no default: o Chat mostra o erro 404 e manda escolher outro. O default
-(`models/gemini-3.8-flash`) continua compilado. Constar na lista não garante cota
+(`models/gemini-4-helium`) continua compilado. Constar na lista não garante cota
 para a chave; sem cota, o Chat mostra o erro 429.
+
+**Só a família Gemini 4 (2026-12-30, decisão do usuário).** O filtro está no
+formato do ID (`chatModelRe`). O default passou de `gemini-3.8-flash` para
+`gemini-4-helium`, também por decisão do usuário. Um modelo de outra família salvo
+antes cai no default, sem reescrever o banco. Oferecer uma família futura exige
+mudar o `chatModelRe`.
 
 ### D10 — Header `x-goog-api-key`; `embedBatch` migra junto
 

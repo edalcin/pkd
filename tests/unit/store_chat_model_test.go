@@ -42,7 +42,7 @@ func TestSettingsStore_ChatModel(t *testing.T) {
 
 	// The ID is spliced into the Gemini URL, so a value that could alter the
 	// path must never come back from the lookup.
-	const stale = "models/gemini-3.8-flash/../../files"
+	const stale = "models/gemini-4-carbon/../../files"
 	if err := settings.Set("chat.model", stale); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
@@ -56,25 +56,30 @@ func TestSettingsStore_ChatModel(t *testing.T) {
 	if store.IsValidChatModel(stale) {
 		t.Error("IsValidChatModel accepted a path")
 	}
+	if store.IsValidChatModel("models/gemini-3.8-flash") {
+		t.Error("IsValidChatModel accepted a model outside the Gemini 4 family")
+	}
 }
 
 // TestListChatModels feeds the shapes the real catalogue contains (2026-12-30)
-// and checks that only the newest general-purpose text models are offered.
+// and checks that only the newest Gemini 4 text models are offered.
 func TestListChatModels(t *testing.T) {
 	const catalogue = `{"models":[
-	{"name":"models/gemini-2.5-pro","displayName":"Gemini 2.5 Pro","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-3.1-pro-preview","displayName":"Gemini 3.1 Pro Preview","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-3.1-pro-preview-customtools","displayName":"Custom Tools","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-3.5-flash-lite-preview","displayName":"Lite Preview","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-3.5-flash-lite","displayName":"Gemini 3.5 Flash Lite","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-3.10-flash","displayName":"Gemini 3.10 Flash","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-3.8-flash","displayName":"Gemini 3.8 Flash","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-3.1-pro-preview","displayName":"Gemini 3.1 Pro Preview","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4-carbon","displayName":"Gemini 4 Carbon","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4.2-hydrogen","displayName":"Gemini 4.2 Hydrogen","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4.10-hydrogen","displayName":"Gemini 4.10 Hydrogen","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4-neon-preview","displayName":"Neon Preview","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4-neon","displayName":"Gemini 4 Neon","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4.1-pro-preview","displayName":"Gemini 4.1 Pro Preview","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4.1-pro-preview-customtools","displayName":"Custom Tools","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-helium","displayName":"Gemini Helium","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-40-argon","displayName":"Gemini 40 Argon","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-flash-latest","displayName":"Gemini Flash Latest","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-3.8-flash-tts","displayName":"TTS","inputTokenLimit":8192,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-3.5-transcribe","displayName":"Transcribe","inputTokenLimit":98304,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4-tts","displayName":"TTS","inputTokenLimit":8192,"thinking":false,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-4-live","displayName":"Live","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["bidiGenerateContent"]},
-	{"name":"models/lyria-4","displayName":"Lyria 4","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
-	{"name":"models/gemini-4-carbon","displayName":"Gemini 4 Carbon","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]}
+	{"name":"models/lyria-4","displayName":"Lyria 4","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]}
 	]}`
 	status := http.StatusOK
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -92,10 +97,10 @@ func TestListChatModels(t *testing.T) {
 		t.Fatalf("ListChatModels: %v", err)
 	}
 	want := []store.ChatModelInfo{
+		{ID: "models/gemini-4.10-hydrogen", Label: "Gemini 4.10 Hydrogen"},
+		{ID: "models/gemini-4.1-pro-preview", Label: "Gemini 4.1 Pro Preview"},
 		{ID: "models/gemini-4-carbon", Label: "Gemini 4 Carbon"},
-		{ID: "models/gemini-3.10-flash", Label: "Gemini 3.10 Flash"},
-		{ID: "models/gemini-3.5-flash-lite", Label: "Gemini 3.5 Flash Lite"},
-		{ID: "models/gemini-3.1-pro-preview", Label: "Gemini 3.1 Pro Preview"},
+		{ID: "models/gemini-4-neon", Label: "Gemini 4 Neon"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)

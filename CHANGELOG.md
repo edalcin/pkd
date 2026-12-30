@@ -19,7 +19,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Mudado
 
-- **Modelos do Chat vêm da API do Gemini**: Administração → Preferências lista a versão mais recente de cada modelo de chat disponível para a `GEMINI_API_KEY` do servidor (`GET /api/admin/chat-models`), no lugar da lista fixa no código. Ver ADR-006 D9.
+- **Modelos do Chat vêm da API do Gemini**: Administração → Preferências lista a versão mais recente de cada modelo Gemini 4 disponível para a `GEMINI_API_KEY` do servidor (`GET /api/admin/chat-models`), no lugar da lista fixa no código. O padrão passa a ser o Gemini 4 Helium. Ver ADR-006 D9.
 - **Autolink do editor** — só `http://` e `https://` viram link quando você digita (`shouldAutoLink`), a mesma regra do servidor. `www.x` e `x.com` não viram mais link.
 
 ### Removido

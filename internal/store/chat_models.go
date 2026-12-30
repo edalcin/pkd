@@ -15,18 +15,19 @@ import (
 )
 
 // DefaultChatModel is used until the administrator picks another model.
-const DefaultChatModel = "models/gemini-3.8-flash"
+const DefaultChatModel = "models/gemini-4-helium"
 
 // chatModelMinInput is the smallest context window offered. The chat sends
 // whole documents (ADR-006 D2), and the general-purpose Gemini models all have
 // 1M tokens; the specialised ones (omni, robotics, image) have far less.
 const chatModelMinInput = 1_000_000
 
-// chatModelRe matches "models/gemini-<version>-<variant>[-preview]". Aliases
+// chatModelRe matches "models/gemini-4[.<minor>]-<variant>[-preview]": only the
+// Gemini 4 family is offered, by the owner's choice (ADR-006 D9). Aliases
 // (-latest), dated snapshots and specialised builds (-tts, -image,
 // -customtools) do not match. The ID is spliced into the request URL, so the
 // anchors are also what keeps a stored value from altering the path.
-var chatModelRe = regexp.MustCompile(`^models/gemini-(\d+)(?:\.(\d+))?-([a-z]+(?:-lite)?)(-preview)?$`)
+var chatModelRe = regexp.MustCompile(`^models/gemini-4(?:\.(\d+))?-([a-z]+(?:-lite)?)(-preview)?$`)
 
 // ChatModelInfo is one model offered in the administration screen.
 type ChatModelInfo struct {
@@ -41,7 +42,7 @@ func IsValidChatModel(m string) bool {
 }
 
 // ListChatModels asks the Gemini API which models apiKey can use and returns
-// the newest version of each chat variant (flash, flash-lite, pro, ...),
+// the newest version of each Gemini 4 chat variant (hydrogen, carbon, ...),
 // newest first. See ADR-006 D9.
 func ListChatModels(ctx context.Context, apiKey string) ([]ChatModelInfo, error) {
 	if apiKey == "" {
@@ -77,12 +78,12 @@ func ListChatModels(ctx context.Context, apiKey string) ([]ChatModelInfo, error)
 
 	type candidate struct {
 		ChatModelInfo
-		major, minor int
-		preview      bool
+		minor   int
+		preview bool
 	}
 	// newestFirst orders by version; at the same version, stable beats preview.
 	newestFirst := func(a, b candidate) int {
-		if c := cmp.Or(cmp.Compare(b.major, a.major), cmp.Compare(b.minor, a.minor)); c != 0 {
+		if c := cmp.Compare(b.minor, a.minor); c != 0 {
 			return c
 		}
 		if a.preview != b.preview {
@@ -101,14 +102,13 @@ func ListChatModels(ctx context.Context, apiKey string) ([]ChatModelInfo, error)
 			!slices.Contains(m.SupportedMethods, "generateContent") {
 			continue
 		}
-		c := candidate{ChatModelInfo: ChatModelInfo{ID: m.Name, Label: m.DisplayName}, preview: parts[4] != ""}
-		c.major, _ = strconv.Atoi(parts[1])
-		c.minor, _ = strconv.Atoi(parts[2]) // empty when absent: stays 0
+		c := candidate{ChatModelInfo: ChatModelInfo{ID: m.Name, Label: m.DisplayName}, preview: parts[3] != ""}
+		c.minor, _ = strconv.Atoi(parts[1]) // empty when absent: stays 0
 		if c.Label == "" {
 			c.Label = strings.TrimPrefix(m.Name, "models/")
 		}
-		if cur, ok := newest[parts[3]]; !ok || newestFirst(c, cur) < 0 {
-			newest[parts[3]] = c
+		if cur, ok := newest[parts[2]]; !ok || newestFirst(c, cur) < 0 {
+			newest[parts[2]] = c
 		}
 	}
 	sorted := make([]candidate, 0, len(newest))
