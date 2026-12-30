@@ -56,6 +56,12 @@ func TestSettingsStore_ChatModel(t *testing.T) {
 	if store.IsValidChatModel(stale) {
 		t.Error("IsValidChatModel accepted a path")
 	}
+	if !store.IsValidChatModel(store.DefaultChatModel) {
+		t.Error("IsValidChatModel rejected the default model")
+	}
+	if store.IsValidChatModel("models/gemini-4-helium") {
+		t.Error("IsValidChatModel accepted the undocumented Helium ID")
+	}
 	if store.IsValidChatModel("models/gemini-3.8-flash") {
 		t.Error("IsValidChatModel accepted a model outside the Gemini 4 family")
 	}
@@ -75,6 +81,8 @@ func TestListChatModels(t *testing.T) {
 	{"name":"models/gemini-4.1-pro-preview","displayName":"Gemini 4.1 Pro Preview","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-4.1-pro-preview-customtools","displayName":"Custom Tools","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-helium","displayName":"Gemini Helium","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4-helium","displayName":"Undocumented Helium","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
+	{"name":"models/gemini-4-argon","displayName":"Gemini 4 Argon","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-40-argon","displayName":"Gemini 40 Argon","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-flash-latest","displayName":"Gemini Flash Latest","inputTokenLimit":1048576,"thinking":true,"supportedGenerationMethods":["generateContent"]},
 	{"name":"models/gemini-4-tts","displayName":"TTS","inputTokenLimit":8192,"thinking":false,"supportedGenerationMethods":["generateContent"]},
@@ -97,6 +105,7 @@ func TestListChatModels(t *testing.T) {
 		t.Fatalf("ListChatModels: %v", err)
 	}
 	want := []store.ChatModelInfo{
+		{ID: "models/gemini-helium", Label: "Gemini Helium"},
 		{ID: "models/gemini-4.10-hydrogen", Label: "Gemini 4.10 Hydrogen"},
 		{ID: "models/gemini-4.1-pro-preview", Label: "Gemini 4.1 Pro Preview"},
 		{ID: "models/gemini-4-carbon", Label: "Gemini 4 Carbon"},

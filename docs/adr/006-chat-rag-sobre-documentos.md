@@ -242,7 +242,7 @@ com a chave do servidor e resolve as duas objeções acima:
 Ao salvar, o servidor confere o modelo na lista ao vivo. Na leitura, confere só o
 formato do ID, que entra na URL da API. Um modelo salvo que saiu do ar não cai
 mais no default: o Chat mostra o erro 404 e manda escolher outro. O default
-(`models/gemini-4-helium`) continua compilado. Constar na lista não garante cota
+(`models/gemini-helium`) continua compilado. Constar na lista não garante cota
 para a chave; sem cota, o Chat mostra o erro 429.
 
 **Só a família Gemini 4 (2026-12-30, decisão do usuário).** O filtro está no
@@ -250,6 +250,13 @@ formato do ID (`chatModelRe`). O default passou de `gemini-3.8-flash` para
 `gemini-4-helium`, também por decisão do usuário. Um modelo de outra família salvo
 antes cai no default, sem reescrever o banco. Oferecer uma família futura exige
 mudar o `chatModelRe`.
+
+**Correção do ID do Helium (2026-12-30).** O ID documentado pelo Google é
+`gemini-helium`, sem o número da geração. `gemini-4-helium` aparece na lista da
+API, mas não na documentação, e o filtro anterior escondia o ID oficial. O default
+passa a `models/gemini-helium`; o ID não documentado deixa de ser aceito, e um
+valor salvo com ele cai no default. `gemini-4-argon` sai da lista: desde
+15/12/2026 o Google o redireciona para `gemini-4-carbon`.
 
 ### D10 — Header `x-goog-api-key`; `embedBatch` migra junto
 
