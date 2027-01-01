@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/edalcin/pkd/actions/workflows/build-and-publish.yml"><img src="https://github.com/edalcin/pkd/actions/workflows/build-and-publish.yml/badge.svg?branch=main" alt="Situação da CI"></a>
-  <img src="https://img.shields.io/badge/Go-1.25-00ADD8?logo=go&logoColor=white" alt="Go 1.25">
+  <img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white" alt="Go 1.27">
   <img src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white" alt="Svelte 5">
   <img src="https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white" alt="SQLite com FTS5">
   <a href="#instalar"><img src="https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker&logoColor=white" alt="Imagem Docker no ghcr.io"></a>
@@ -264,7 +264,7 @@ Mais detalhes nos diagramas C4 de [contexto](docs/c4/context.md), [containers](d
 
 ## Compilar
 
-Requer Go 1.25 ou mais novo e Node.js 22 ou mais novo.
+Requer Go 1.27 ou mais novo e Node.js 22 ou mais novo.
 
 ```bash
 git clone https://github.com/edalcin/pkd.git
